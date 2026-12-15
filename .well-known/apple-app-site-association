@@ -1,0 +1,18 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["APPLE_TEAM_ID.com.treetopbusiness.stillwaters"],
+        "components": [
+          { "/": "/auth*", "comment": "Sign-in links from email" },
+          { "/": "/feed*" },
+          { "/": "/prayer*" },
+          { "/": "/profile*" }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["APPLE_TEAM_ID.com.treetopbusiness.stillwaters"]
+  }
+}

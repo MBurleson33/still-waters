@@ -1,0 +1,7 @@
+ios/
+native/
+resources/
+.github/
+capacitor.config.json
+NATIVE-APP-SETUP.md
+supabase/

@@ -1,0 +1,32 @@
+{
+  "appId": "com.treetopbusiness.stillwaters",
+  "appName": "Still Waters",
+  "webDir": "native/www",
+  "server": {
+    "url": "https://by-still-waters.com/feed",
+    "errorPath": "index.html",
+    "allowNavigation": ["by-still-waters.com", "*.by-still-waters.com"]
+  },
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FAF7F2",
+    "limitsNavigationsToAppBoundDomains": false,
+    "scheme": "Still Waters"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#FAF7F2",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#FAF7F2",
+      "overlaysWebView": true
+    },
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}
