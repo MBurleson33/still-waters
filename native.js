@@ -109,8 +109,8 @@
     return Array.from(bytes).map(function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
   }
 
-  // Native "Sign in with Apple" sheet → Supabase session
-  SW.signInWithApple = async function () {
+  // Shows Apple's sign-in sheet and returns { response, rawNonce }
+  async function appleSheet() {
     var rawNonce = randomString(16);
     var hashedNonce = await sha256Hex(rawNonce);
     var result = await AppleSignIn.authorize({
@@ -119,7 +119,34 @@
       scopes: 'email name',
       nonce: hashedNonce
     });
-    var r = result.response;
+    return { response: result.response, rawNonce: rawNonce };
+  }
+
+  // Attach Sign in with Apple to the account that's signed in now (needs Manual Linking on in Supabase)
+  SW.connectApple = async function (accessToken) {
+    var sheet = await appleSheet();
+    var res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=id_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY, 'Authorization': 'Bearer ' + accessToken },
+      body: JSON.stringify({ provider: 'apple', id_token: sheet.response.identityToken, nonce: sheet.rawNonce, link_identity: true })
+    });
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      var msg = String(data.msg || data.error_description || data.message || '');
+      var err = new Error(msg || ('Linking failed (' + res.status + ')'));
+      err.code = /already|exists|linked/i.test(msg) ? 'already_linked'
+               : /manual linking/i.test(msg) ? 'linking_disabled' : 'failed';
+      throw err;
+    }
+    if (data.access_token) saveSession(data);
+    return data;
+  };
+
+  // Native "Sign in with Apple" sheet → Supabase session
+  SW.signInWithApple = async function () {
+    var sheet = await appleSheet();
+    var r = sheet.response;
+    var rawNonce = sheet.rawNonce;
     var res = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=id_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },

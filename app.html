@@ -1401,6 +1401,10 @@ input, textarea, select {
         <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M9 2a5 5 0 00-5 5v3l-1.5 2h13L14 10V7a5 5 0 00-5-5z"/><path d="M7.5 14.5a1.5 1.5 0 003 0"/></svg>
         <span id="notifPermLabel">Enable notifications</span>
       </button>
+      <button class="dropdown-item" id="connectAppleBtn" style="display:none" onclick="connectAppleAccount()">
+        <svg viewBox="0 0 17 20" fill="currentColor" style="width:15px;height:17px"><path d="M14.05 10.63c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.2 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.33-3.55zM11.86 4.17c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23z"/></svg>
+        Connect Sign in with Apple
+      </button>
       <button class="dropdown-item" onclick="shareApp()">
         <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M15 7l-4-4-4 4M11 3v12"/></svg>
         Share Still Waters
@@ -2047,6 +2051,7 @@ async function init() {
 
   // Load profile for avatar etc
   await loadCurrentProfile();
+  updateConnectAppleButton();
 
   // Determine starting view from URL
   const path = window.location.pathname;
@@ -4811,6 +4816,39 @@ function swModalConfirm() {
   const overlay = document.getElementById('sw-modal-overlay');
   swModalClose();
   if (overlay._onConfirm) overlay._onConfirm();
+}
+
+// ══════════════════════════════════════
+// CONNECT SIGN IN WITH APPLE (iOS app)
+// ══════════════════════════════════════
+function updateConnectAppleButton() {
+  const btn = document.getElementById('connectAppleBtn');
+  if (!btn) return;
+  const hasApple = (currentUser?.identities || []).some(i => i.provider === 'apple');
+  btn.style.display = window.SWNative?.isNative && !hasApple ? '' : 'none';
+}
+
+function connectAppleAccount() {
+  closeAvatarDropdown();
+  swConfirm('Connect Sign in with Apple?',
+    'After this, Sign in with Apple opens this account. Use the same Apple ID you want to sign in with on this iPhone.',
+    'Connect', 'var(--water-dk)', async () => {
+      try {
+        await window.SWNative.connectApple(await getValidToken());
+        currentUser.identities = [...(currentUser.identities || []), { provider: 'apple' }];
+        updateConnectAppleButton();
+        window.SWNative?.haptic('MEDIUM');
+        showToast('Sign in with Apple is connected ✓');
+      } catch (err) {
+        if (/1001|cancel/i.test(String(err && (err.code || err.message)))) return;
+        if (err.code === 'already_linked') {
+          swAlert('Apple ID already in use', 'This Apple ID is already connected to another Still Waters account. Use "Report a bug" in this menu and we\u2019ll merge the two accounts for you.');
+        } else {
+          swAlert('Couldn\u2019t connect', 'Something went wrong connecting Sign in with Apple. Please try again in a minute.');
+          console.error('Connect Apple failed:', err);
+        }
+      }
+    });
 }
 
 // ══════════════════════════════════════
