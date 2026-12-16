@@ -2232,7 +2232,8 @@ async function loadFeed() {
 
   let url;
   if (currentFeedTab === 'following') {
-    const ids = [...new Set([...followingIds, currentUser.id])].join(',');
+    // Only people you follow; your own posts live on your profile
+    const ids = [...new Set(followingIds)].filter(id => id !== currentUser.id).join(',');
     url = `${SUPABASE_URL}/rest/v1/posts?select=*,profile:profiles(id,full_name,avatar_url,username),selahs(user_id),prayers(id,body,user_id,profile:profiles(full_name,avatar_url)),quoted:quoted_post_id(id,body,user_id,created_at,profile:profiles(full_name,avatar_url))&user_id=in.(${ids})&order=created_at.desc&limit=30`;
   } else {
     // Discover — show posts from people you don't follow and aren't you
@@ -2458,6 +2459,7 @@ async function submitPost() {
   });
   if (res.ok) {
     clearCompose();
+    showToast('Shared ✓ You\u2019ll find it on your profile.');
     if (scriptureRef) document.getElementById('scriptureRef').value = '';
     setPostType('thought');
     feedLoaded = false;
