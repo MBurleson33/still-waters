@@ -35,6 +35,7 @@ Bundle ID: `com.treetopbusiness.stillwaters`
 | `ASC_KEY_ID` | App Store Connect API Key ID (step 2.2) |
 | `ASC_ISSUER_ID` | Issuer ID (step 2.2) |
 | `ASC_KEY_P8` | Full contents of the App Store Connect `.p8` file, including the BEGIN/END lines |
+| `CERTIFICATE_PRIVATE_KEY` | The private key the build uses for your App Store distribution certificate (made once, keep it secret) |
 
 ## 4. Vercel environment variables (for native push)
 
