@@ -2,6 +2,8 @@
 // Sends a push notification to a user's subscribed devices
 
 import webpush from 'web-push';
+import http2 from 'node:http2';
+import crypto from 'node:crypto';
 
 const SUPABASE_URL = 'https://olhpiqxxofcwlkpvimug.supabase.co';
 
@@ -10,6 +12,51 @@ webpush.setVapidDetails(
   process.env.VAPID_PUBLIC_KEY,
   process.env.VAPID_PRIVATE_KEY
 );
+
+// ── Apple Push Notification service (iOS app) ──
+// Env: APNS_KEY_ID, APNS_TEAM_ID, APNS_KEY_P8 (the .p8 file contents), optional APNS_BUNDLE_ID
+const APNS_HOST = 'https://api.push.apple.com';
+const APNS_TOPIC = process.env.APNS_BUNDLE_ID || 'com.treetopbusiness.stillwaters';
+let apnsJwt = { token: null, at: 0 };
+
+function getApnsJwt() {
+  // Apple wants the same token reused for 20–60 minutes
+  if (apnsJwt.token && Date.now() - apnsJwt.at < 40 * 60 * 1000) return apnsJwt.token;
+  const b64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const header = b64({ alg: 'ES256', kid: process.env.APNS_KEY_ID });
+  const claims = b64({ iss: process.env.APNS_TEAM_ID, iat: Math.floor(Date.now() / 1000) });
+  const key = process.env.APNS_KEY_P8.replace(/\\n/g, '\n');
+  const sig = crypto.sign('sha256', Buffer.from(`${header}.${claims}`), { key, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  apnsJwt = { token: `${header}.${claims}.${sig}`, at: Date.now() };
+  return apnsJwt.token;
+}
+
+function sendApns(client, deviceToken, { title, body, url, tag }) {
+  return new Promise((resolve, reject) => {
+    const req = client.request({
+      ':method': 'POST',
+      ':path': `/3/device/${deviceToken}`,
+      'authorization': `bearer ${getApnsJwt()}`,
+      'apns-topic': APNS_TOPIC,
+      'apns-push-type': 'alert',
+      'apns-priority': '10',
+      ...(tag ? { 'apns-collapse-id': String(tag).slice(0, 64) } : {})
+    });
+    let status = 0, data = '';
+    req.on('response', h => { status = h[':status']; });
+    req.setEncoding('utf8');
+    req.on('data', c => { data += c; });
+    req.on('end', () => {
+      if (status === 200) return resolve();
+      const err = new Error(`APNs ${status} ${data}`);
+      // 410 = token no longer active; 400 BadDeviceToken = token from another environment/app
+      err.statusCode = status === 400 && /BadDeviceToken/.test(data) ? 410 : status;
+      reject(err);
+    });
+    req.on('error', reject);
+    req.end(JSON.stringify({ aps: { alert: { title, body }, sound: 'default', 'thread-id': tag || 'still-waters' }, url }));
+  });
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
@@ -42,9 +89,28 @@ export default async function handler(req, res) {
 
     const payload = JSON.stringify({ title, body, url: url || '/feed', tag: tag || 'still-waters' });
 
+    const hasApns = subscriptions.some(s => s.platform === 'ios');
+    const apnsClient = hasApns && process.env.APNS_KEY_P8 ? http2.connect(APNS_HOST) : null;
+    apnsClient?.on('error', e => console.error('APNs connection error:', e));
+
     // Send to all devices
     const results = await Promise.allSettled(
       subscriptions.map(async sub => {
+        if (sub.platform === 'ios') {
+          if (!apnsClient) throw new Error('APNs not configured');
+          try {
+            await sendApns(apnsClient, sub.device_token, { title, body, url: url || '/feed', tag });
+          } catch (err) {
+            if (err.statusCode === 410) {
+              await fetch(
+                `${SUPABASE_URL}/rest/v1/push_subscriptions?id=eq.${sub.id}`,
+                { method: 'DELETE', headers: { 'apikey': SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Profile': 'stillwaters' } }
+              );
+            }
+            throw err;
+          }
+          return;
+        }
         const pushSub = {
           endpoint: sub.endpoint,
           keys: { p256dh: sub.p256dh, auth: sub.auth }
@@ -64,6 +130,7 @@ export default async function handler(req, res) {
       })
     );
 
+    apnsClient?.close();
     const sent = results.filter(r => r.status === 'fulfilled').length;
     return res.status(200).json({ sent });
 

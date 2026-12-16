@@ -1,14 +1,55 @@
 {
   "rewrites": [
-    { "source": "/feed", "destination": "/app.html" },
-    { "source": "/prayer", "destination": "/app.html" },
-    { "source": "/profile", "destination": "/app.html" },
-    { "source": "/search", "destination": "/app.html" },
-    { "source": "/auth", "destination": "/auth.html" },
-    { "source": "/terms", "destination": "/terms.html" },
-    { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/", "destination": "/index.html" },
-    { "source": "/((?!api/).*)", "destination": "/auth.html" }
+    {
+      "source": "/feed",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/prayer",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/profile",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/search",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/auth",
+      "destination": "/auth.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terms.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacy.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/auth.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    }
   ]
 }

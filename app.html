@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Still Waters</title>
+<script src="/native.js"></script>
 <meta name="description" content="Still Waters — a Christian faith community built around prayer, Scripture, and unhurried connection.">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:type" content="website">
@@ -586,6 +587,13 @@ input, textarea, select {
 .profile-streak-ring { position:absolute; inset:-5px; border-radius:50%; border:2px solid var(--water); animation:streakPulse 3s ease-in-out infinite; z-index:0; }
 .profile-edit-btn { position:absolute; top:12px; right:4px; display:flex; align-items:center; gap:5px; padding:5px 12px; border:1.5px solid var(--linen); border-radius:20px; background:var(--white); font-family:'DM Sans',sans-serif; font-size:12px; color:var(--bark); cursor:pointer; transition:all 0.18s; }
 .profile-edit-btn svg { width:11px; height:11px; flex-shrink:0; }
+.more-btn { letter-spacing:1px; color:var(--stone); margin-left:auto; padding-left:8px; padding-right:8px; }
+.post-actions .action-btn[style*="margin-left:auto"] ~ .more-btn { margin-left:0; }
+.sw-menu-list { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.sw-menu-item { width:100%; text-align:left; padding:13px 14px; border:1.5px solid var(--linen); border-radius:12px; background:var(--white); font-family:'DM Sans',sans-serif; font-size:14px; color:var(--deep); cursor:pointer; }
+.sw-menu-item:hover { border-color:var(--stone); }
+.sw-menu-item.danger { color:#c0392b; }
+.sw-menu-item small { display:block; font-size:12px; color:var(--clay); font-weight:300; margin-top:2px; }
 .profile-edit-btn:hover { border-color:var(--stone); background:var(--linen); }
 .profile-name { font-family:'Cormorant Garamond',serif; font-size:26px; font-weight:400; color:var(--deep); margin-bottom:2px; }
 .profile-handle { font-size:13px; font-weight:300; color:var(--clay); margin-bottom:10px; }
@@ -1637,9 +1645,10 @@ input, textarea, select {
               <div class="profile-avatar-wrap" style="cursor:default;">
                 <div class="profile-avatar-img" id="upAvatar">?</div>
               </div>
-              <button class="profile-edit-btn" id="upFollowBtn" onclick="toggleFollowUserProfile()" style="background:var(--water-dk);color:white;border-color:var(--water-dk);">
+              <button class="profile-edit-btn" id="upFollowBtn" onclick="toggleFollowUserProfile()" style="background:var(--water-dk);color:white;border-color:var(--water-dk);right:48px;">
                 Follow
               </button>
+              <button class="profile-edit-btn" id="upMoreBtn" onclick="openContentMenu({userId:viewingUserId})" aria-label="More options" style="padding:5px 10px;letter-spacing:1px;">•••</button>
               <div class="profile-name" id="upName">—</div>
               <div class="profile-handle" id="upHandle">—</div>
               <div class="profile-bio" id="upBio"></div>
@@ -2337,7 +2346,7 @@ function renderFeedPosts(posts, bannerHtml = '') {
           </button>` : `<span style="font-size:12px;color:var(--stone);padding:5px 0;">${selahCount > 0 ? '✦ ' + selahCount + ' Selah' : ''}</span>`}
           ${!post.quoted_post_id ? `<button class="action-btn" onclick="sharePost('${post.id}')">Share</button>` : ''}
           ${(post.type === 'prayer' && !isOwnPost && !hasWrittenPrayer) ? `<button class="action-btn" style="color:var(--water-dk);" onclick="openWritePrayerFromFeed('${post.id}')">Write a prayer</button>` : `<button class="action-btn comment-toggle" onclick="toggleComments(this,'${post.id}')">Comment</button>`}
-          ${isOwnPost ? `<button class="action-btn" style="margin-left:auto;color:var(--clay);" onclick="openEditPost('${post.id}')">Edit</button>` : ''}
+          ${isOwnPost ? `<button class="action-btn" style="margin-left:auto;color:var(--clay);" onclick="openEditPost('${post.id}')">Edit</button>` : `<button class="action-btn more-btn" aria-label="More options" onclick="openContentMenu({postId:'${post.id}',userId:'${userId}'})">•••</button>`}
         </div>
         <div class="comment-thread" id="comments-${post.id}">
           <div class="comment-list" id="comment-list-${post.id}">
@@ -2596,6 +2605,7 @@ function toggleWritePrayer(postId) {
 }
 
 async function togglePray(btn, postId) {
+  window.SWNative?.haptic();
   const token = await getValidToken();
   const hasPrayed = btn.classList.contains('active');
 
@@ -2715,6 +2725,7 @@ async function submitWrittenPrayer(postId) {
 // SHARED SELAH
 // ══════════════════════════════════════
 async function toggleSelah(btn, postId, context) {
+  window.SWNative?.haptic();
   const token = await getValidToken();
   const countEl = btn.querySelector('.selah-count');
   const current = parseInt(countEl.textContent.replace(/\D/g,''));
@@ -2819,7 +2830,7 @@ async function renderProfile() {
       const cn = cp.full_name || 'Someone';
       const ca = cp.avatar_url ? `<div class="comment-avatar"><img src="${cp.avatar_url}" alt="${cn}" /></div>` : `<div class="comment-avatar">${cn[0]}</div>`;
       const isOwn = c.user_id === currentUser.id;
-      return `<div class="comment-item" id="comment-${c.id}">${ca}<div class="comment-bubble" style="flex:1;"><div style="display:flex;align-items:center;justify-content:space-between;"><div class="comment-author">${cn}</div>${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${post.id}')">✕</button>` : ''}</div><div class="comment-body">${c.body}</div><div class="comment-time">${getTimeAgo(c.created_at)}</div></div></div>`;
+      return `<div class="comment-item" id="comment-${c.id}">${ca}<div class="comment-bubble" style="flex:1;"><div style="display:flex;align-items:center;justify-content:space-between;"><div class="comment-author">${cn}</div>${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${post.id}')">✕</button>` : `<button class="comment-delete" aria-label="More options" onclick="openContentMenu({commentId:'${c.id}',userId:'${c.user_id}'})">•••</button>`}</div><div class="comment-body">${c.body}</div><div class="comment-time">${getTimeAgo(c.created_at)}</div></div></div>`;
     }).join('');
     const commentBtnText = postComments.length ? `Comment · ${postComments.length}` : 'Comment';
     const threadStyle = postComments.length ? 'display:block;' : '';
@@ -3162,7 +3173,9 @@ function shareApp() {
   closeAvatarDropdown();
   const text = 'Still Waters — a faith community built around prayer, Scripture, and unhurried connection. No algorithm. No ads. Free to join.';
   const url = 'https://by-still-waters.com';
-  if (navigator.share) {
+  if (window.SWNative?.share) {
+    window.SWNative.share({ title: 'Still Waters', text, url });
+  } else if (navigator.share) {
     navigator.share({ title: 'Still Waters', text, url });
   } else {
     navigator.clipboard.writeText(`${text}\n\n${url}`).then(() => {
@@ -3289,6 +3302,8 @@ document.addEventListener('click', e => {
 
 async function signOut() {
   const token = getToken();
+  // In the iOS app, stop sending this person's notifications to this phone
+  if (window.SWNative?.forgetDevice) await window.SWNative.forgetDevice(token).catch(() => {});
   // Call Supabase sign out
   await fetch(`${SUPABASE_URL}/auth/v1/logout`, {
     method: 'POST',
@@ -3504,7 +3519,7 @@ async function viewUserProfile(userId) {
         const cn = cp.full_name || 'Someone';
         const ca = cp.avatar_url ? `<div class="comment-avatar"><img src="${cp.avatar_url}" alt="${cn}" /></div>` : `<div class="comment-avatar">${cn[0]}</div>`;
         const isOwn = c.user_id === currentUser.id;
-        return `<div class="comment-item" id="comment-${c.id}">${ca}<div class="comment-bubble" style="flex:1;"><div style="display:flex;align-items:center;justify-content:space-between;"><div class="comment-author">${cn}</div>${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${post.id}')">✕</button>` : ''}</div><div class="comment-body">${c.body}</div><div class="comment-time">${getTimeAgo(c.created_at)}</div></div></div>`;
+        return `<div class="comment-item" id="comment-${c.id}">${ca}<div class="comment-bubble" style="flex:1;"><div style="display:flex;align-items:center;justify-content:space-between;"><div class="comment-author">${cn}</div>${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${post.id}')">✕</button>` : `<button class="comment-delete" aria-label="More options" onclick="openContentMenu({commentId:'${c.id}',userId:'${c.user_id}'})">•••</button>`}</div><div class="comment-body">${c.body}</div><div class="comment-time">${getTimeAgo(c.created_at)}</div></div></div>`;
       }).join('');
       const commentBtnText = postComments.length ? `Comment · ${postComments.length}` : 'Comment';
       const threadStyle = postComments.length ? 'display:block;' : '';
@@ -3524,6 +3539,7 @@ async function viewUserProfile(userId) {
             </button>
             ${!post.quoted_post_id ? `<button class="action-btn" onclick="sharePost('${post.id}')">Share</button>` : ''}
             <button class="action-btn comment-toggle" data-post="${post.id}" onclick="openPostDetail(this.dataset.post)">${commentBtnText}</button>
+            <button class="action-btn more-btn" aria-label="More options" onclick="openContentMenu({postId:'${post.id}',userId:viewingUserId})">•••</button>
           </div>
           <div class="comment-thread" id="comments-${post.id}" style="${threadStyle}">
             <div class="comment-list" id="comment-list-${post.id}">${commentListHtml}</div>
@@ -3742,7 +3758,7 @@ async function loadCommentsInline(postId) {
         <div class="comment-bubble" style="flex:1;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <div class="comment-author">${cn}</div>
-            ${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${postId}')">✕</button>` : ''}
+            ${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${postId}')">✕</button>` : `<button class="comment-delete" aria-label="More options" onclick="openContentMenu({commentId:'${c.id}',userId:'${c.user_id || p.id}'})">•••</button>`}
           </div>
           <div class="comment-body">${c.body}</div>
           <div class="comment-time">${getTimeAgo(c.created_at)}</div>
@@ -3823,7 +3839,7 @@ async function loadComments(postId) {
         <div class="comment-bubble" style="flex:1;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
             <div class="comment-author">${name}</div>
-            ${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${postId}')">✕</button>` : ''}
+            ${isOwn ? `<button class="comment-delete" onclick="deleteComment('${c.id}','${postId}')">✕</button>` : `<button class="comment-delete" aria-label="More options" onclick="openContentMenu({commentId:'${c.id}',userId:'${c.user_id || p.id}'})">•••</button>`}
           </div>
           <div class="comment-body">${c.body}</div>
           <div class="comment-time">${getTimeAgo(c.created_at)}</div>
@@ -4274,6 +4290,7 @@ async function openPostDetail(postId) {
         <span>✦</span><span>Selah</span><span class="selah-count">· ${selahCount}</span>
       </button>` : `<span style="font-size:13px;color:var(--stone);">${selahCount > 0 ? '✦ ' + selahCount + ' Selah' : ''}</span>`}
       <button class="action-btn" onclick="sharePost('${post.id}')">Share</button>
+      ${!isOwnPost ? `<button class="action-btn more-btn" aria-label="More options" onclick="openContentMenu({postId:'${post.id}',userId:'${p.id}'})">•••</button>` : ''}
     </div>
   `;
 
@@ -4310,7 +4327,7 @@ async function openPostDetail(postId) {
           <div class="comment-bubble" style="flex:1;">
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <div class="comment-author">${cn}</div>
-              ${isOwn ? `<button class="comment-delete" onclick="deleteDetailComment('${c.id}','${postId}')">✕</button>` : ''}
+              ${isOwn ? `<button class="comment-delete" onclick="deleteDetailComment('${c.id}','${postId}')">✕</button>` : `<button class="comment-delete" aria-label="More options" onclick="openContentMenu({commentId:'${c.id}',userId:'${cp.id}'})">•••</button>`}
             </div>
             <div class="comment-body">${c.body}</div>
             <div class="comment-time">${getTimeAgo(c.created_at)}</div>
@@ -4524,6 +4541,30 @@ function urlBase64ToUint8Array(base64String) {
 }
 
 async function initPushNotifications() {
+  // Inside the iOS app: native push through APNs
+  if (window.SWNative?.isNative) {
+    const btn = document.getElementById('notifPermBtn');
+    await window.SWNative.initPush({
+      getToken,
+      userId: currentUser.id,
+      onOpen: url => {
+        const view = String(url || '').replace(/^\//, '').split(/[/?#]/)[0];
+        navigate(document.getElementById('view-' + view) ? view : 'feed');
+      },
+      setLabel: (text, color) => {
+        document.getElementById('notifPermLabel').textContent = text;
+        if (btn) btn.style.color = color;
+      }
+    });
+    // Ask once, a little after the first launch, so the system prompt isn't the first thing people see
+    if (!localStorage.getItem('sw-native-push-asked')) {
+      setTimeout(() => {
+        localStorage.setItem('sw-native-push-asked', '1');
+        window.SWNative.requestPush();
+      }, 8000);
+    }
+    return;
+  }
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     document.getElementById('notifPermBtn').style.display = 'none';
     return;
@@ -4562,6 +4603,12 @@ async function initPushNotifications() {
 
 async function requestNotifPermission() {
   closeAvatarDropdown();
+  if (window.SWNative?.isNative) {
+    const state = await window.SWNative.requestPush();
+    if (state === 'granted') showToast('Notifications enabled ✓');
+    else if (state === 'denied') swAlert('Notifications blocked', 'To get notifications, open the Settings app → Still Waters → Notifications and turn on Allow Notifications.');
+    return;
+  }
   if (Notification.permission === 'denied') {
     swAlert('Notifications blocked', 'Please enable notifications for Still Waters in your device Settings → Notifications.');
     return;
@@ -4772,6 +4819,82 @@ function swModalConfirm() {
   const overlay = document.getElementById('sw-modal-overlay');
   swModalClose();
   if (overlay._onConfirm) overlay._onConfirm();
+}
+
+// ══════════════════════════════════════
+// REPORT & BLOCK
+// ══════════════════════════════════════
+const REPORT_REASONS = ['Spam', 'Harassment or hate', 'Inappropriate or sexual content', 'False or misleading', 'Something else'];
+
+function swSheet(title, html) {
+  const overlay = document.getElementById('sw-modal-overlay');
+  document.getElementById('sw-modal-title').textContent = title;
+  document.getElementById('sw-modal-body').innerHTML = html;
+  document.getElementById('sw-modal-actions').innerHTML = `<button class="sw-modal-cancel" onclick="swModalClose()">Cancel</button>`;
+  overlay._onConfirm = null;
+  overlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+// target: { postId?, commentId?, userId }
+function openContentMenu(target) {
+  if (!target || !target.userId || target.userId === currentUser.id) return;
+  window._menuTarget = target;
+  const what = target.commentId ? 'comment' : target.postId ? 'post' : null;
+  swSheet('Options', `
+    <div class="sw-menu-list">
+      ${what ? `<button class="sw-menu-item" onclick="openReportReasons()">Report this ${what}</button>` : `<button class="sw-menu-item" onclick="openReportReasons()">Report this person</button>`}
+      <button class="sw-menu-item danger" onclick="confirmBlockUser()">Block this person<small>You won't see their posts, comments or prayers.</small></button>
+    </div>`);
+}
+
+function openReportReasons() {
+  swSheet('Why are you reporting this?', `
+    <div class="sw-menu-list">
+      ${REPORT_REASONS.map((r, i) => `<button class="sw-menu-item" onclick="submitContentReport(${i})">${r}</button>`).join('')}
+    </div>`);
+}
+
+async function submitContentReport(reasonIndex) {
+  const t = window._menuTarget || {};
+  swModalClose();
+  const token = await getValidToken();
+  try {
+    const res = await fetch('/api/report', {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ postId: t.postId, commentId: t.commentId, reportedUserId: t.userId, reason: REPORT_REASONS[reasonIndex] })
+    });
+    if (!res.ok) throw new Error();
+    swConfirm('Thanks for letting us know', 'We review every report within 24 hours. Would you also like to block this person so you no longer see their content?', 'Block', '#c0392b', () => blockUser(t.userId), 'Not now');
+  } catch {
+    swAlert('Report not sent', 'Something went wrong. Please try again.');
+  }
+}
+
+function confirmBlockUser() {
+  const t = window._menuTarget || {};
+  swConfirm('Block this person?', "You won't see their posts, comments or prayers anymore, and you'll stop following them. They won't be told.", 'Block', '#c0392b', () => blockUser(t.userId));
+}
+
+async function blockUser(userId) {
+  if (!userId) return;
+  const token = await getValidToken();
+  const headers = { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', 'Content-Profile': 'stillwaters', 'Prefer': 'return=minimal' };
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/blocks`, {
+    method: 'POST', headers, body: JSON.stringify({ blocker_id: currentUser.id, blocked_id: userId })
+  });
+  if (!res.ok && res.status !== 409) { swAlert('Could not block', 'Something went wrong. Please try again.'); return; }
+  // Stop following them
+  await fetch(`${SUPABASE_URL}/rest/v1/follows?follower_id=eq.${currentUser.id}&following_id=eq.${userId}`, { method: 'DELETE', headers }).catch(() => {});
+  followingIds = followingIds.filter(id => id !== userId);
+  window.SWNative?.haptic('MEDIUM');
+  closeAllModals();
+  showToast('Blocked. You won’t see their content anymore.');
+  // Reload so their content disappears right away
+  if (currentView === 'prayer') loadPrayer();
+  else if (currentView === 'feed') loadFeed();
+  else navigate('feed');
 }
 
 // ══════════════════════════════════════
