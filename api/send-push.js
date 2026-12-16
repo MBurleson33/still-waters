@@ -58,6 +58,51 @@ function sendApns(client, deviceToken, { title, body, url, tag }) {
   });
 }
 
+// ── Firebase Cloud Messaging (Android app) ──
+// Env: FCM_SERVICE_ACCOUNT_JSON (the Firebase service account key file contents)
+let fcmAuth = { token: null, exp: 0, projectId: null };
+
+async function getFcmAccess() {
+  if (fcmAuth.token && Date.now() < fcmAuth.exp - 60_000) return fcmAuth;
+  const sa = JSON.parse(process.env.FCM_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now() / 1000);
+  const b64 = obj => Buffer.from(JSON.stringify(obj)).toString('base64url');
+  const unsigned = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
+    iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging',
+    aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600
+  })}`;
+  const sig = crypto.sign('sha256', Buffer.from(unsigned), sa.private_key).toString('base64url');
+  const r = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${sig}` })
+  });
+  if (!r.ok) throw new Error(`FCM auth ${r.status} ${await r.text()}`);
+  const j = await r.json();
+  fcmAuth = { token: j.access_token, exp: Date.now() + j.expires_in * 1000, projectId: sa.project_id };
+  return fcmAuth;
+}
+
+async function sendFcm(deviceToken, { title, body, url, tag }) {
+  const { token, projectId } = await getFcmAccess();
+  const r = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message: {
+      token: deviceToken,
+      notification: { title, body },
+      data: { url: url || '/feed' },
+      android: { priority: 'high', notification: { ...(tag ? { tag: String(tag).slice(0, 64) } : {}), sound: 'default' } }
+    } })
+  });
+  if (r.ok) return;
+  const text = await r.text();
+  const err = new Error(`FCM ${r.status} ${text}`);
+  // Token no longer valid → tell the caller to delete it
+  err.statusCode = (r.status === 404 || /UNREGISTERED|registration-token-not-registered/.test(text)) ? 410 : r.status;
+  throw err;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -96,6 +141,21 @@ export default async function handler(req, res) {
     // Send to all devices
     const results = await Promise.allSettled(
       subscriptions.map(async sub => {
+        if (sub.platform === 'android') {
+          if (!process.env.FCM_SERVICE_ACCOUNT_JSON) throw new Error('FCM not configured');
+          try {
+            await sendFcm(sub.device_token, { title, body, url: url || '/feed', tag });
+          } catch (err) {
+            if (err.statusCode === 410) {
+              await fetch(
+                `${SUPABASE_URL}/rest/v1/push_subscriptions?id=eq.${sub.id}`,
+                { method: 'DELETE', headers: { 'apikey': SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Profile': 'stillwaters' } }
+              );
+            }
+            throw err;
+          }
+          return;
+        }
         if (sub.platform === 'ios') {
           if (!apnsClient) throw new Error('APNs not configured');
           try {

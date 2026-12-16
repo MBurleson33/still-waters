@@ -204,7 +204,7 @@
       'Accept-Profile': 'stillwaters',
       'Prefer': 'return=minimal'
     };
-    var endpoint = 'apns:' + deviceToken;
+    var endpoint = (SW.platform === 'android' ? 'fcm:' : 'apns:') + deviceToken;
     localStorage.setItem('sw-device-endpoint', endpoint);
     // Skip if this device is already saved for this user
     var check = await fetch(SUPABASE_URL + '/rest/v1/push_subscriptions?select=id&user_id=eq.' + pushCtx.userId +
