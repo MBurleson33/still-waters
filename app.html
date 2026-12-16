@@ -2224,7 +2224,7 @@ async function loadFeed() {
   }
 
   // If no one followed and on Following tab, auto-switch to Discover
-  if (currentFeedTab === 'following' && followingIds.length === 0) {
+  if (currentFeedTab === 'following' && !followingIds.some(id => id !== currentUser.id)) {
     currentFeedTab = 'discover';
     document.getElementById('tab-following').classList.remove('active');
     document.getElementById('tab-discover').classList.add('active');
