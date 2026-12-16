@@ -18,6 +18,9 @@
 --   3. Deletes the duplicate account
 -- It refuses (and changes nothing) if the duplicate has posts, comments or written prayers,
 -- so nobody's words are ever deleted by accident.
+--
+-- Afterward, tell the person to sign out of the app and sign back in once, so the app
+-- drops the old sign-in and shows their real profile (photo, name) everywhere.
 
 create or replace function stillwaters.merge_accounts(keep_id uuid, duplicate_id uuid)
 returns text
