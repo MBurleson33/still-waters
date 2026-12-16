@@ -711,12 +711,56 @@ function showEmailForm() {
       style="width:100%;padding:12px;background:#4A7A8F;border:none;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;color:white;cursor:pointer;"
     >Send magic link</button>
     <p id="magic-msg" style="font-size:13px;color:#A89880;text-align:center;margin-top:10px;display:none;line-height:1.5;"></p>
+    <p style="text-align:center;margin-top:12px;"><button id="pw-toggle" onclick="showPasswordField()" style="background:none;border:none;color:#A89880;font-family:'DM Sans',sans-serif;font-size:12px;cursor:pointer;text-decoration:underline;padding:4px;">Have a password? Sign in with it</button></p>
   `;
 
   // Insert after the hint paragraph (or after btn-email if no hint)
   const insertAfter = hint || document.querySelector('.btn-email');
   insertAfter.after(form);
   document.getElementById('magic-email').focus();
+}
+
+// ── PASSWORD SIGN-IN (accounts that have a password, e.g. the App Store / Google Play review account) ──
+function showPasswordField() {
+  if (document.getElementById('pw-input')) return;
+  document.getElementById('pw-toggle').parentElement.remove();
+  const btn = document.getElementById('magic-btn');
+  const pw = document.createElement('div');
+  pw.innerHTML = `
+    <input id="pw-input" type="password" autocomplete="current-password" placeholder="Password"
+      style="width:100%;padding:12px 14px;border:1.5px solid #EDE7D9;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:16px;color:#3D322A;background:#FAF7F2;outline:none;margin-bottom:10px;display:block;"
+      onkeydown="if(event.key==='Enter') signInWithPassword()" />`;
+  btn.before(pw.firstElementChild);
+  btn.textContent = 'Sign in';
+  btn.onclick = signInWithPassword;
+  document.getElementById('magic-email').onkeydown = e => { if (e.key === 'Enter') signInWithPassword(); };
+  document.getElementById('pw-input').focus();
+}
+
+async function signInWithPassword() {
+  const email = document.getElementById('magic-email').value.trim();
+  const password = document.getElementById('pw-input').value;
+  const msg = document.getElementById('magic-msg');
+  const btn = document.getElementById('magic-btn');
+  if (!email || !password) return;
+  btn.textContent = 'Signing in…'; btn.disabled = true;
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'apikey': SUPABASE_ANON_KEY },
+    body: JSON.stringify({ email, password })
+  });
+  if (res.ok) {
+    const data = await res.json();
+    localStorage.setItem('sb-olhpiqxxofcwlkpvimug-auth-token', JSON.stringify({
+      access_token: data.access_token, refresh_token: data.refresh_token,
+      expires_in: data.expires_in, expires_at: Math.floor(Date.now() / 1000) + data.expires_in, token_type: 'bearer'
+    }));
+    window.location.replace('/feed');
+    return;
+  }
+  msg.textContent = 'That email and password didn\u2019t match. Most accounts don\u2019t have a password; use the sign-in link instead.';
+  msg.style.color = '#c0392b'; msg.style.display = 'block';
+  btn.textContent = 'Sign in'; btn.disabled = false;
 }
 
 async function sendMagicLink() {
