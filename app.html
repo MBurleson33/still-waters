@@ -2243,7 +2243,29 @@ async function loadFeed() {
 
   const res = await fetch(url, { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Accept-Profile': 'stillwaters' } });
   if (!res.ok) { feed.innerHTML = `<div class="empty-state">Could not load posts.<span>Please try refreshing.</span></div>`; return; }
-  const posts = await res.json();
+  let posts = await res.json();
+
+  // Following: also bring back your own posts that someone you follow has Selah'd, prayed for, or commented on.
+  // They keep their original date, so an old post doesn't jump to the top.
+  if (currentFeedTab === 'following') {
+    try {
+      const ownRes = await fetch(
+        `${SUPABASE_URL}/rest/v1/posts?select=*,profile:profiles(id,full_name,avatar_url,username),selahs(user_id),prayers(id,body,user_id,profile:profiles(full_name,avatar_url)),comments(user_id),quoted:quoted_post_id(id,body,user_id,created_at,profile:profiles(full_name,avatar_url))&user_id=eq.${currentUser.id}&order=created_at.desc&limit=30`,
+        { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Accept-Profile': 'stillwaters' } }
+      );
+      if (ownRes.ok) {
+        const followed = new Set(followingIds.filter(id => id !== currentUser.id));
+        const touched = (await ownRes.json()).filter(p =>
+          [...(p.selahs || []), ...(p.prayers || []), ...(p.comments || [])].some(x => followed.has(x.user_id))
+        );
+        if (touched.length) {
+          posts = [...posts, ...touched]
+            .sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+            .slice(0, 30);
+        }
+      }
+    } catch (e) { console.error('Own posts with interactions failed to load', e); }
+  }
 
   // Empty states
   if (!posts.length) {
