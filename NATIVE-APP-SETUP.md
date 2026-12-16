@@ -75,3 +75,64 @@ App Store Connect → TestFlight. Add yourself as an internal tester and install
   (no demo account needed). Mention where Report/Block live (••• on any post, comment or profile) and
   that account deletion is in the avatar menu.
 - Moderation: reports email you and land in `stillwaters.reports`. Apple expects action within 24 hours.
+
+---
+
+# Android (Google Play)
+
+Package name: `com.treetopbusiness.stillwaters`. The Android app loads the same live site as iOS.
+On Android there's no Sign in with Apple; people use email (link or 6-digit code) or a password.
+
+## A. GitHub secrets (once)
+
+| Secret | Value |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | From "Still Waters Android upload key.txt" |
+| `ANDROID_KEYSTORE_PASSWORD` | From the same file (then delete the file) |
+
+## B. First build
+
+GitHub → Actions → **Android → Google Play** → Run workflow. When it finishes, open the run →
+**Artifacts** → download the zip → inside is `app-release.aab`.
+
+## C. Play Console (play.google.com/console, Treetop Business Solutions account)
+
+1. **Create app**: name `Still Waters Community`, English (US), App, Free; accept declarations.
+2. **App content** (Policy → App content), answer each:
+   - Privacy policy: `https://by-still-waters.com/privacy`
+   - App access: *All or some functionality is restricted* → add instructions with the review
+     account's email and password (see D)
+   - Ads: No · Content rating: questionnaire (social/UGC, no violence etc.) · Target audience: 13+
+   - Data safety: collects Email, Name, Photos, Other user content, User IDs, Religious beliefs;
+     all for App functionality; encrypted in transit; users can request deletion (in-app Delete account)
+   - Government apps, financial features, health: No
+3. **Test and release → Testing → Internal testing** → Create release → upload `app-release.aab`
+   → accept **Play App Signing** → add yourself as a tester → roll out. Install from the opt-in link.
+4. **Store listing**: reuse the App Store text. Graphics needed: 512×512 icon (`resources/icon.png`
+   scaled), 1024×500 feature graphic, 2+ phone screenshots.
+5. When ready: **Production** → create release from the internal one → send for review.
+   (Organization accounts don't need the 12-tester / 14-day closed test that personal accounts do.)
+
+## D. Review account (both stores)
+
+Supabase → Authentication → Users → **Add user** → email `review@by-still-waters.com`, a password,
+**Auto Confirm**. Reviewers sign in with **Sign in with Email → Have a password? Sign in with it**.
+
+## E. Links that open the app (after step C3)
+
+Play Console → Test and release → **App integrity** → App signing → copy the **SHA-256** fingerprint
+and send it to Claude for `/.well-known/assetlinks.json`.
+
+## F. Push notifications on Android (Firebase, free)
+
+1. console.firebase.google.com → Add project `Still Waters` → Add app → Android →
+   package `com.treetopbusiness.stillwaters` → download `google-services.json`.
+2. GitHub secret `GOOGLE_SERVICES_JSON` = the whole file.
+3. Firebase → Project settings → Service accounts → **Generate new private key** →
+   Vercel env `FCM_SERVICE_ACCOUNT_JSON` = the whole file.
+4. Tell Claude to switch `ANDROID_PUSH_READY` on in `native.js`, then run a new Android build.
+
+## G. Automatic uploads (optional, after the first manual upload)
+
+Play Console → Setup → API access → create a service account with Release permissions →
+GitHub secret `PLAY_SERVICE_ACCOUNT_JSON`. The workflow then uploads each build to Internal testing.
