@@ -5,7 +5,10 @@
   "server": {
     "url": "https://by-still-waters.com/feed",
     "errorPath": "index.html",
-    "allowNavigation": ["by-still-waters.com", "*.by-still-waters.com"]
+    "allowNavigation": [
+      "by-still-waters.com",
+      "*.by-still-waters.com"
+    ]
   },
   "ios": {
     "contentInset": "never",
@@ -26,7 +29,15 @@
       "overlaysWebView": true
     },
     "PushNotifications": {
-      "presentationOptions": ["badge", "sound", "alert"]
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
+  },
+  "android": {
+    "backgroundColor": "#FAF7F2",
+    "allowMixedContent": false
   }
 }

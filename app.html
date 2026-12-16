@@ -4628,6 +4628,7 @@ async function requestNotifPermission() {
     const state = await window.SWNative.requestPush();
     if (state === 'granted') showToast('Notifications enabled ✓');
     else if (state === 'denied') swAlert('Notifications blocked', 'To get notifications, open the Settings app → Still Waters → Notifications and turn on Allow Notifications.');
+    else if (state === 'unavailable') swAlert('Coming soon', 'Notifications in the Android app are on their way. For now, you\u2019ll still see new activity when you open the app.');
     return;
   }
   if (Notification.permission === 'denied') {
@@ -4849,7 +4850,7 @@ function updateConnectAppleButton() {
   const btn = document.getElementById('connectAppleBtn');
   if (!btn) return;
   const hasApple = (currentUser?.identities || []).some(i => i.provider === 'apple');
-  btn.style.display = window.SWNative?.isNative && !hasApple ? '' : 'none';
+  btn.style.display = window.SWNative?.platform === 'ios' && !hasApple ? '' : 'none';
 }
 
 function connectAppleAccount() {

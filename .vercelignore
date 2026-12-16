@@ -5,3 +5,4 @@ resources/
 capacitor.config.json
 NATIVE-APP-SETUP.md
 supabase/
+android/
