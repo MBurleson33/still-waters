@@ -20,16 +20,22 @@
   var SESSION_KEY = 'sb-olhpiqxxofcwlkpvimug-auth-token';
   var SITE_HOST = /(^|\.)by-still-waters\.com$/;
 
-  var P = function (name) { return C.registerPlugin(name); };
+  // The app loads the live site, so Capacitor's JS library isn't bundled and registerPlugin
+  // may not exist. Native plugins are always exposed on Capacitor.Plugins, so use those first.
+  var P = function (name) {
+    if (C.Plugins && C.Plugins[name]) return C.Plugins[name];
+    if (typeof C.registerPlugin === 'function') return C.registerPlugin(name);
+    return {};
+  };
+  // ── Look & feel ─────────────────────────────────────────────
+  var root = document.documentElement;
+  root.classList.add('native-app', 'native-' + SW.platform);
+
   var App = P('App');
   var Haptics = P('Haptics');
   var Share = P('Share');
   var Push = P('PushNotifications');
   var AppleSignIn = P('SignInWithApple');
-
-  // ── Look & feel ─────────────────────────────────────────────
-  var root = document.documentElement;
-  root.classList.add('native-app', 'native-' + SW.platform);
 
   var vp = document.querySelector('meta[name="viewport"]');
   if (vp && vp.content.indexOf('viewport-fit') === -1) vp.content += ', viewport-fit=cover';
