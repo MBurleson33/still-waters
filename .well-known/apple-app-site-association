@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["APPLE_TEAM_ID.com.treetopbusiness.stillwaters"],
+        "appIDs": ["7QD66T6W9F.com.treetopbusiness.stillwaters"],
         "components": [
           { "/": "/auth*", "comment": "Sign-in links from email" },
           { "/": "/feed*" },
@@ -13,6 +13,6 @@
     ]
   },
   "webcredentials": {
-    "apps": ["APPLE_TEAM_ID.com.treetopbusiness.stillwaters"]
+    "apps": ["7QD66T6W9F.com.treetopbusiness.stillwaters"]
   }
 }

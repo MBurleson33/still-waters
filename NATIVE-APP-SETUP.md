@@ -46,7 +46,7 @@ Bundle ID: `com.treetopbusiness.stillwaters`
 
 ## 5. Universal links
 
-In `.well-known/apple-app-site-association`, replace both `APPLE_TEAM_ID` with your Team ID.
+In `.well-known/apple-app-site-association`, Team ID `7QD66T6W9F` is already filled in.
 After deploying, check `https://by-still-waters.com/.well-known/apple-app-site-association` loads as JSON.
 
 ## 6. Supabase
