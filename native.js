@@ -19,9 +19,18 @@
   var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9saHBpcXh4b2Zjd2xrcHZpbXVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1NzgxMzgsImV4cCI6MjA5MDE1NDEzOH0.7t8CE_VxXzHCEpLIFOiwRFbgsWQWRQ42QxlESgE1tGQ';
   var SESSION_KEY = 'sb-olhpiqxxofcwlkpvimug-auth-token';
   var SITE_HOST = /(^|\.)by-still-waters\.com$/;
-  // Android push needs Firebase (google-services.json in the build). Flip to true once it's set up.
-  var ANDROID_PUSH_READY = false;
-  var pushAvailable = SW.platform === 'ios' || (SW.platform === 'android' && ANDROID_PUSH_READY);
+  // Android push needs Firebase (google-services.json) built into the app. Builds before this one
+  // were made without it, and asking them to register would crash, so only newer builds get push.
+  var ANDROID_PUSH_MIN_BUILD = 6;
+  var pushAvailable = SW.platform === 'ios';
+  var pushChecked = SW.platform === 'ios' ? Promise.resolve() : null;
+  function checkPush() {
+    if (pushChecked) return pushChecked;
+    pushChecked = (SW.platform === 'android' && App.getInfo ? App.getInfo() : Promise.resolve(null))
+      .then(function (info) { pushAvailable = !!info && parseInt(info.build, 10) >= ANDROID_PUSH_MIN_BUILD; })
+      .catch(function () { pushAvailable = false; });
+    return pushChecked;
+  }
 
   // The app loads the live site, so Capacitor's JS library isn't bundled and registerPlugin
   // may not exist. Native plugins are always exposed on Capacitor.Plugins, so use those first.
@@ -244,6 +253,7 @@
   // Called once the user is signed in. Registers silently if already allowed.
   SW.initPush = async function (ctx) {
     pushCtx = ctx;
+    await checkPush();
     if (!pushAvailable) { if (ctx.setLabel) ctx.setLabel('Notifications coming soon', 'var(--stone)'); return; }
     addPushListeners();
     var perm = await Push.checkPermissions();
@@ -254,6 +264,7 @@
 
   // Called from the "Enable notifications" menu item
   SW.requestPush = async function () {
+    await checkPush();
     if (!pushAvailable) return 'unavailable';
     var perm = await Push.checkPermissions();
     if (perm.receive === 'denied') {
