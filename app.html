@@ -1946,6 +1946,10 @@ input, textarea, select {
 <script>
 const SUPABASE_URL = 'https://olhpiqxxofcwlkpvimug.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9saHBpcXh4b2Zjd2xrcHZpbXVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ1NzgxMzgsImV4cCI6MjA5MDE1NDEzOH0.7t8CE_VxXzHCEpLIFOiwRFbgsWQWRQ42QxlESgE1tGQ';
+// Accounts that never appear in search or people suggestions (App Store / Google Play review account)
+const HIDDEN_PROFILE_IDS = ['fa5bbd11-d035-4707-8d05-52150f20f4fb'];
+const HIDDEN_FILTER = HIDDEN_PROFILE_IDS.length ? `&id=not.in.(${HIDDEN_PROFILE_IDS.join(',')})` : '';
+
 
 let currentUser = null;
 let currentProfile = null;
@@ -3116,7 +3120,7 @@ async function loadObPeople() {
   const list = document.getElementById('obPeopleList');
 
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/profiles?id=neq.${currentUser.id}&select=id,full_name,username,avatar_url,bio&limit=8&order=created_at.asc`,
+    `${SUPABASE_URL}/rest/v1/profiles?id=neq.${currentUser.id}${HIDDEN_FILTER}&select=id,full_name,username,avatar_url,bio&limit=8&order=created_at.asc`,
     { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Accept-Profile': 'stillwaters' } }
   );
 
@@ -4016,7 +4020,7 @@ async function loadSuggested() {
 
   // Only show people not yet followed
   const excludeIds = [currentUser.id, ...followingIds];
-  const notInList = excludeIds.join(',');
+  const notInList = [...excludeIds, ...HIDDEN_PROFILE_IDS].join(',');
   const url = `${SUPABASE_URL}/rest/v1/profiles?id=not.in.(${notInList})&select=id,full_name,username,avatar_url,bio&limit=20&order=created_at.desc`;
 
   const res = await fetch(url, {
@@ -4057,7 +4061,7 @@ async function doSearch(query) {
   if (!list) return;
 
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/profiles?or=(full_name.ilike.*${query}*,username.ilike.*${query}*)&id=neq.${currentUser.id}&select=id,full_name,username,avatar_url,bio&limit=20`,
+    `${SUPABASE_URL}/rest/v1/profiles?or=(full_name.ilike.*${query}*,username.ilike.*${query}*)&id=neq.${currentUser.id}${HIDDEN_FILTER}&select=id,full_name,username,avatar_url,bio&limit=20`,
     { headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Accept-Profile': 'stillwaters' } }
   );
 
