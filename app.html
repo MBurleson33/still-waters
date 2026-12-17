@@ -745,7 +745,8 @@ input, textarea, select {
 .profile-info-col { width: 100%; }
 .profile-posts-col { width: 100%; }
 
-@media (min-width: 900px) {
+/* Side-by-side only when there's room next to the sidebar (iPad and small laptops stack) */
+@media (min-width: 1200px) {
   /* Override the view max-width for profile to be wider */
   #view-profile {
     max-width: 100%;
