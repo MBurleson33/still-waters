@@ -29,6 +29,10 @@
       "destination": "/privacy.html"
     },
     {
+      "source": "/delete-account",
+      "destination": "/delete-account.html"
+    },
+    {
       "source": "/admin",
       "destination": "/admin.html"
     },

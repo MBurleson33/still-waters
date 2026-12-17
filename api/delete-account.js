@@ -74,6 +74,22 @@ export default async function handler(req, res) {
       headers: { 'apikey': SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Profile': 'stillwaters' }
     });
 
+    // Delete prays, devices, blocks (both directions)
+    for (const q of [`prays?user_id=eq.${userId}`, `push_subscriptions?user_id=eq.${userId}`,
+                     `blocks?blocker_id=eq.${userId}`, `blocks?blocked_id=eq.${userId}`]) {
+      await fetch(`${SUPABASE_URL}/rest/v1/${q}`, {
+        method: 'DELETE',
+        headers: { 'apikey': SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Profile': 'stillwaters' }
+      }).catch(() => {});
+    }
+
+    // Delete profile photo from storage
+    await fetch(`${SUPABASE_URL}/storage/v1/object/avatars`, {
+      method: 'DELETE',
+      headers: { 'apikey': SERVICE_ROLE_KEY, 'Authorization': `Bearer ${SERVICE_ROLE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prefixes: [`${userId}.jpg`, `${userId}.png`, `${userId}.jpeg`, `${userId}.webp`] })
+    }).catch(() => {});
+
     // Delete posts (selahs/comments on their posts cascade)
     await fetch(`${SUPABASE_URL}/rest/v1/posts?user_id=eq.${userId}`, {
       method: 'DELETE',
